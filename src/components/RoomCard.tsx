@@ -25,8 +25,8 @@ export default function RoomCard({ room, isActive, isMoving, onClick }: Props) {
     statusText = t('stairsHere');
     statusClass = 'room-stairs';
   } else if (room.hasEnemy) {
-    statusText = t('hasEnemy');
-    statusClass = 'room-enemy';
+    statusText = room.isRare ? t('hasRareEnemy') : t('hasEnemy');
+    statusClass = room.isRare ? 'room-enemy room-rare' : 'room-enemy';
   } else {
     statusText = t('visited');
     statusClass = 'room-cleared';
@@ -42,7 +42,7 @@ export default function RoomCard({ room, isActive, isMoving, onClick }: Props) {
       <div className="room-icon">
         {!room.visited && '?'}
         {room.visited && room.hasStairs && '🪜'}
-        {room.visited && !room.hasStairs && room.hasEnemy && '🪼'}
+        {room.visited && !room.hasStairs && room.hasEnemy && (room.isRare ? '⭐' : '👾')}
         {room.visited && !room.hasStairs && !room.hasEnemy && '✓'}
       </div>
       <div className="room-status">{statusText}</div>

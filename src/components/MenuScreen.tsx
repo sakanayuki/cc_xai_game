@@ -5,7 +5,7 @@ import { playSE } from '../hooks/useAudio';
 
 export default function MenuScreen() {
   const { t } = useTranslation();
-  const { playerName, setPlayerName, startGame, setLanguage, language } = useGameStore();
+  const { playerName, setPlayerName, startGame, setLanguage, language, openWardrobe } = useGameStore();
   const [showRanking, setShowRanking] = useState(false);
   const [inputName, setInputName] = useState(playerName);
   const rankings = getRankings();
@@ -16,26 +16,18 @@ export default function MenuScreen() {
     startGame();
   };
 
-  const toggleLang = () => {
-    const next = language === 'ja' ? 'en' : 'ja';
-    setLanguage(next);
-  };
+  const toggleLang = () => { setLanguage(language === 'ja' ? 'en' : 'ja'); };
 
   return (
     <div className="menu-screen">
-      {/* Language toggle */}
-      <button className="lang-btn" onClick={toggleLang}>
-        {t('lang')}
-      </button>
+      <button className="lang-btn" onClick={toggleLang}>{t('lang')}</button>
 
-      {/* Title */}
       <div className="menu-logo">
         <div className="logo-jellyfish">🪼</div>
         <h1 className="menu-title">{t('title')}</h1>
         <p className="menu-subtitle">{t('subtitle')}</p>
       </div>
 
-      {/* Name input */}
       <div className="menu-name">
         <label className="menu-label">{t('nameLabel')}</label>
         <input
@@ -49,20 +41,16 @@ export default function MenuScreen() {
         />
       </div>
 
-      {/* Buttons */}
       <div className="menu-buttons">
-        <button className="btn btn-primary btn-lg" onClick={handleStart}>
-          ▶ {t('start')}
+        <button className="btn btn-primary btn-lg" onClick={handleStart}>▶ {t('start')}</button>
+        <button className="btn btn-secondary" onClick={() => { playSE('move'); openWardrobe(); }}>
+          👗 {t('wardrobe')}
         </button>
-        <button
-          className="btn btn-secondary"
-          onClick={() => setShowRanking((v) => !v)}
-        >
+        <button className="btn btn-secondary" onClick={() => setShowRanking((v) => !v)}>
           🏆 {t('ranking')}
         </button>
       </div>
 
-      {/* Ranking */}
       {showRanking && (
         <div className="ranking-panel">
           <div className="ranking-title">{t('rankingTitle')}</div>
@@ -83,9 +71,9 @@ export default function MenuScreen() {
         </div>
       )}
 
-      {/* Info */}
       <div className="menu-info">
-        <p>🪼 = {language === 'ja' ? 'クラゲの敵に勝つとスコア+100' : '+100 score per enemy'}</p>
+        <p>👾 = {language === 'ja' ? '敵を倒すとスコア+100' : '+100 score per enemy'}</p>
+        <p>⭐ = {language === 'ja' ? 'レア敵・高難度問題！' : 'Rare enemy - harder questions!'}</p>
         <p>💨 = {language === 'ja' ? '煙玉で逃走' : 'Escape from battle'}</p>
         <p>🛡 = {language === 'ja' ? '盾で不正解を防ぐ' : 'Block 1 wrong answer'}</p>
       </div>
