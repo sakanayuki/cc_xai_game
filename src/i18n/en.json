@@ -71,5 +71,6 @@
   "locked": "Locked",
   "itemUnlocked": "ITEM UNLOCKED!",
   "viewWardrobe": "Open Wardrobe",
-  "continueGame": "Continue"
+  "continueGame": "Continue",
+  "back": "Back"
 }

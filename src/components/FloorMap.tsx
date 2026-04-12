@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameStore } from '../store/gameStore';
 import { getFloorTheme } from '../data/enemies';
+import { WARDROBE_ITEMS } from '../data/wardrobe';
 import RoomCard from './RoomCard';
 import HUD from './HUD';
 import { playSE } from '../hooks/useAudio';
@@ -48,7 +49,8 @@ export default function FloorMap() {
   }, [currentRoomId, rooms, startBattle]);
 
   const { head, body, legs, weapon } = wardrobe.equipped;
-  const charClass = ['pixel-char', head, body, legs, weapon].filter(Boolean).join(' ');
+  const getCssClass = (id: string | null) => id ? (WARDROBE_ITEMS.find((item) => item.id === id)?.cssClass ?? '') : '';
+  const charClass = ['pixel-char', getCssClass(head), getCssClass(body), getCssClass(legs), getCssClass(weapon)].filter(Boolean).join(' ');
 
   return (
     <div className={`floor-map-screen theme-${theme}`}>

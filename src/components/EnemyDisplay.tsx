@@ -51,9 +51,16 @@ export default function EnemyDisplay({ enemyType, isBoss, bossHitsLanded = 0, bo
       )}
       {enemyType === 'bat' && (
         <div className="enemy-bat-body">
-          <div className="bat-wing left" />
-          <div className="bat-core">🦇</div>
-          <div className="bat-wing right" />
+          <div className="bat-container">
+            <div className="bat-wing-left" />
+            <div className="bat-torso">
+              <div className="bat-eyes">
+                <span className="bat-eye" />
+                <span className="bat-eye" />
+              </div>
+            </div>
+            <div className="bat-wing-right" />
+          </div>
         </div>
       )}
       {enemyType === 'wisp' && (

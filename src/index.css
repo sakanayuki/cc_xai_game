@@ -957,13 +957,16 @@ body {
 .golem-block { width: 72px; height: 72px; background: linear-gradient(135deg,#78716c,#44403c); border: 4px solid #57534e; border-radius: 4px; box-shadow: 0 0 0 2px #000,4px 4px 0 #000; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 @keyframes golemShake { 0%,90%,100% { transform: translateX(0); } 92% { transform: translateX(-3px); } 96% { transform: translateX(3px); } }
 
-/* Bat */
-.enemy-bat-body { display: flex; align-items: center; animation: float 1.5s ease-in-out infinite; }
-.bat-core { font-size: 3rem; }
-.bat-wing { width: 36px; height: 28px; background: #312e81; border-radius: 50% 50% 0 0; border: 2px solid #4338ca; }
-.bat-wing.left { transform-origin: right bottom; animation: wingFlap 0.4s ease-in-out infinite alternate; }
-.bat-wing.right { transform-origin: left bottom; animation: wingFlap 0.4s ease-in-out infinite alternate-reverse; }
-@keyframes wingFlap { from { transform: rotate(-25deg); } to { transform: rotate(10deg); } }
+/* Bat - rebuilt */
+.enemy-bat-body { display: flex; justify-content: center; align-items: center; height: 80px; animation: float 1.8s ease-in-out infinite; }
+.bat-container { display: flex; align-items: center; }
+.bat-torso { width: 28px; height: 24px; background: #312e81; border-radius: 50% 50% 45% 45%; border: 2px solid #6366f1; display: flex; align-items: flex-start; justify-content: center; padding-top: 5px; z-index: 2; position: relative; }
+.bat-eyes { display: flex; gap: 5px; }
+.bat-eye { display: block; width: 4px; height: 4px; background: #fbbf24; border-radius: 50%; }
+.bat-wing-left { width: 46px; height: 34px; background: #312e81; border: 2px solid #6366f1; border-radius: 80% 20% 20% 50%; transform-origin: 100% 50%; margin-right: -4px; animation: batWingLeft 0.45s ease-in-out infinite alternate; }
+.bat-wing-right { width: 46px; height: 34px; background: #312e81; border: 2px solid #6366f1; border-radius: 20% 80% 50% 20%; transform-origin: 0% 50%; margin-left: -4px; animation: batWingRight 0.45s ease-in-out infinite alternate; }
+@keyframes batWingLeft { from { transform: rotate(-30deg); } to { transform: rotate(15deg); } }
+@keyframes batWingRight { from { transform: rotate(30deg); } to { transform: rotate(-15deg); } }
 
 /* Wisp */
 .enemy-wisp-body { display: flex; justify-content: center; animation: wispFloat 2s ease-in-out infinite; }
@@ -1011,10 +1014,15 @@ body {
 .wardrobe-screen { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; max-width: 700px; margin: 0 auto; padding-bottom: 2rem; }
 .wardrobe-title { font-family: var(--font); font-size: 0.8rem; color: var(--accent2); padding: 1.5rem 1rem 0.5rem; letter-spacing: 3px; }
 .wardrobe-subtitle { font-family: var(--font); font-size: 0.35rem; color: var(--text-dim); margin-bottom: 0.5rem; }
-.wardrobe-tabs { display: flex; width: 100%; max-width: 500px; border-bottom: 2px solid #444; }
+.wardrobe-body { display: flex; gap: 1rem; width: 100%; max-width: 700px; padding: 0 0.5rem; align-items: flex-start; }
+.wardrobe-preview { display: flex; flex-direction: column; align-items: center; min-width: 80px; padding-top: 0.5rem; }
+.wardrobe-preview-label { font-family: var(--font); font-size: 0.28rem; color: var(--text-dim); margin-bottom: 0.5rem; letter-spacing: 1px; }
+.wardrobe-preview-avatar { display: flex; justify-content: center; align-items: center; padding: 1rem 0.8rem; border: 2px solid #444; background: var(--bg3); min-height: 80px; }
+.wardrobe-right { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.wardrobe-tabs { display: flex; width: 100%; border-bottom: 2px solid #444; }
 .wardrobe-tab { flex: 1; font-family: var(--font); font-size: 0.35rem; padding: 0.5rem 0.2rem; background: var(--bg3); border: none; color: var(--text-dim); cursor: pointer; border-bottom: 2px solid transparent; }
 .wardrobe-tab.active { color: var(--accent2); border-bottom-color: var(--accent2); background: var(--bg2); }
-.wardrobe-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; padding: 0.8rem; width: 100%; max-width: 500px; }
+.wardrobe-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; padding: 0.8rem; width: 100%; }
 .wardrobe-item-card { font-family: var(--font); display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.6rem; border: 2px solid #444; background: var(--bg3); cursor: pointer; position: relative; transition: border-color 0.1s; }
 .wardrobe-item-card.locked { opacity: 0.35; cursor: not-allowed; }
 .wardrobe-item-card.equipped { border-color: var(--accent2); background: rgba(245,166,35,0.05); }
@@ -1022,6 +1030,7 @@ body {
 .wardrobe-item-icon { font-size: 1.5rem; }
 .wardrobe-item-name { font-size: 0.32rem; color: var(--accent2); text-align: center; }
 .wardrobe-lock { position: absolute; top: 4px; right: 4px; font-size: 0.5rem; color: var(--text-dim); }
+.wardrobe-equipped-mark { position: absolute; top: 4px; right: 4px; font-size: 0.5rem; color: var(--accent2); font-weight: bold; }
 .wardrobe-close { font-family: var(--font); font-size: 0.35rem; padding: 0.5rem 1rem; margin-top: 1rem; background: var(--bg3); border: 2px solid #444; color: var(--text); cursor: pointer; }
 .wardrobe-close:hover { border-color: var(--text); }
 

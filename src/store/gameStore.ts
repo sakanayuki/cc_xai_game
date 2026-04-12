@@ -10,6 +10,7 @@ import { pickRandomUnlockItem } from '../data/wardrobe';
 interface GameStore {
   // Meta
   phase: GamePhase;
+  wardrobePreviousPhase: GamePhase;
   language: Language;
   playerName: string;
 
@@ -127,6 +128,7 @@ const initialWardrobe = loadWardrobe();
 
 export const useGameStore = create<GameStore>((set, get) => ({
   phase: 'menu',
+  wardrobePreviousPhase: 'menu',
   language: 'ja',
   playerName: '冒険者',
   currentFloor: 1,
@@ -362,8 +364,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   restartGame: () => set({ phase: 'menu' }),
 
-  openWardrobe: () => set({ phase: 'wardrobe' }),
-  closeWardrobe: () => set({ phase: 'menu' }),
+  openWardrobe: () => set((state) => ({ wardrobePreviousPhase: state.phase, phase: 'wardrobe' })),
+  closeWardrobe: () => set((state) => ({ phase: state.wardrobePreviousPhase })),
 
   equipItem: (part, itemId) => {
     const { wardrobe } = get();
