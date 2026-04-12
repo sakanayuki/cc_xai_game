@@ -904,3 +904,168 @@ body {
 
   .result-banner { font-size: 0.9rem; }
 }
+
+/* ════════════════════════════════════════════
+   FLOOR THEMES
+   ════════════════════════════════════════════ */
+.theme-dungeon { --theme-accent: #4ecdc4; --theme-border: #555; }
+.theme-icecave { --theme-accent: #7ecfff; --theme-border: #3a6fa0; }
+.theme-icecave .floor-map { background: linear-gradient(180deg,#0a1a2e 0%,#0d2040 100%); border-color: #3a6fa0; box-shadow: 0 0 30px rgba(126,207,255,0.1); }
+.theme-icecave .room-card { border-color: #3a6fa0 !important; background: #0d1e3a; }
+.theme-icecave .floor-title { color: #7ecfff; }
+.theme-volcano { --theme-accent: #ff6b35; --theme-border: #8b3a00; }
+.theme-volcano .floor-map { background: linear-gradient(180deg,#1a0800 0%,#2a1000 100%); border-color: #8b3a00; box-shadow: 0 0 30px rgba(255,107,53,0.1); }
+.theme-volcano .room-card { border-color: #8b3a00 !important; background: #1a0800; }
+.theme-volcano .floor-title { color: #ff6b35; }
+.theme-lair { --theme-accent: #c0a0ff; --theme-border: #6b00cc; }
+.theme-lair .floor-map { background: linear-gradient(180deg,#0a0010 0%,#150025 100%); border-color: #6b00cc; box-shadow: 0 0 40px rgba(192,160,255,0.15); animation: lairPulse 3s ease-in-out infinite alternate; }
+.theme-lair .room-card { border-color: #6b00cc !important; background: #0a0010; }
+.theme-lair .floor-title { color: #c0a0ff; }
+@keyframes lairPulse { from { box-shadow: 0 0 20px rgba(192,160,255,0.1); } to { box-shadow: 0 0 60px rgba(192,160,255,0.25); } }
+
+.boss-floor-title { color: #e94560; font-size: 0.7rem; letter-spacing: 2px; animation: bossGlow 1.5s ease-in-out infinite alternate; }
+@keyframes bossGlow { from { text-shadow: 0 0 8px rgba(233,69,96,0.5); } to { text-shadow: 0 0 20px rgba(233,69,96,1); } }
+.boss-floor-map { justify-content: center; min-height: 180px; align-items: center; display: flex; }
+
+/* ════════════════════════════════════════════
+   ENEMY CREATURES
+   ════════════════════════════════════════════ */
+.enemy-creature { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+
+/* Jellyfish (existing, cleaned up) */
+.enemy-jellyfish-body, .enemy-rare-jellyfish-body { display: flex; flex-direction: column; align-items: center; animation: float 2s ease-in-out infinite; }
+.enemy-rare-jellyfish-body .jelly-head { background: radial-gradient(circle at 50% 40%, #fef08a, #ca8a04) !important; border-color: #facc15 !important; box-shadow: 0 0 20px rgba(250,204,21,0.6), 0 0 40px rgba(250,204,21,0.2) !important; }
+.enemy-rare-jellyfish-body .tentacle { background: linear-gradient(180deg,#facc15,transparent) !important; }
+.rare-star { font-size: 1.2rem; color: #facc15; animation: spin 2s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Slime */
+.enemy-slime-body { display: flex; flex-direction: column; align-items: center; animation: float 2s ease-in-out infinite; }
+.slime-blob { width: 70px; height: 60px; background: radial-gradient(circle at 40% 40%,#86efac,#16a34a); border-radius: 50% 50% 40% 40%; border: 3px solid #22c55e; box-shadow: 0 0 16px rgba(34,197,94,0.4); animation: slimeBounce 1s ease-in-out infinite; }
+.slime-eyes { display: flex; gap: 8px; margin-top: -42px; margin-left: 4px; }
+.slime-eyes::before, .slime-eyes::after { content: ''; width: 8px; height: 8px; background: #0f172a; border-radius: 50%; display: block; }
+@keyframes slimeBounce { 0%,100% { transform: scaleX(1) scaleY(1); } 50% { transform: scaleX(1.15) scaleY(0.85); } }
+
+/* Ghost */
+.enemy-ghost-body { display: flex; justify-content: center; animation: ghostFloat 2.5s ease-in-out infinite; }
+.ghost-shape { font-size: 4rem; animation: ghostFade 3s ease-in-out infinite; }
+@keyframes ghostFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes ghostFade { 0%,100% { opacity: 0.9; } 50% { opacity: 0.5; } }
+
+/* Golem */
+.enemy-golem-body { display: flex; justify-content: center; animation: golemShake 3s ease-in-out infinite; }
+.golem-block { width: 72px; height: 72px; background: linear-gradient(135deg,#78716c,#44403c); border: 4px solid #57534e; border-radius: 4px; box-shadow: 0 0 0 2px #000,4px 4px 0 #000; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+@keyframes golemShake { 0%,90%,100% { transform: translateX(0); } 92% { transform: translateX(-3px); } 96% { transform: translateX(3px); } }
+
+/* Bat */
+.enemy-bat-body { display: flex; align-items: center; animation: float 1.5s ease-in-out infinite; }
+.bat-core { font-size: 3rem; }
+.bat-wing { width: 36px; height: 28px; background: #312e81; border-radius: 50% 50% 0 0; border: 2px solid #4338ca; }
+.bat-wing.left { transform-origin: right bottom; animation: wingFlap 0.4s ease-in-out infinite alternate; }
+.bat-wing.right { transform-origin: left bottom; animation: wingFlap 0.4s ease-in-out infinite alternate-reverse; }
+@keyframes wingFlap { from { transform: rotate(-25deg); } to { transform: rotate(10deg); } }
+
+/* Wisp */
+.enemy-wisp-body { display: flex; justify-content: center; animation: wispFloat 2s ease-in-out infinite; }
+.wisp-orb { font-size: 3rem; filter: drop-shadow(0 0 12px rgba(147,197,253,0.8)); animation: wispPulse 1.5s ease-in-out infinite; }
+@keyframes wispFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes wispPulse { 0%,100% { filter: drop-shadow(0 0 8px rgba(147,197,253,0.6)); } 50% { filter: drop-shadow(0 0 24px rgba(147,197,253,1)); } }
+
+/* Skeleton */
+.enemy-skeleton-body { display: flex; flex-direction: column; align-items: center; gap: 4px; animation: skelRattle 2s ease-in-out infinite; }
+.skel-skull { font-size: 2.5rem; }
+.skel-frame { width: 28px; height: 24px; border: 3px solid #94a3b8; border-radius: 2px; box-shadow: 0 6px 0 -3px #94a3b8, 0 12px 0 -3px #94a3b8; }
+@keyframes skelRattle { 0%,80%,100% { transform: rotate(0); } 85% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } 95% { transform: rotate(-2deg); } }
+
+/* Dragon (Boss) */
+.enemy-dragon-body { display: flex; flex-direction: column; align-items: center; animation: dragonBreath 2s ease-in-out infinite; }
+.dragon-wings { display: flex; gap: 8px; }
+.dragon-wing { width: 40px; height: 30px; background: linear-gradient(135deg,#7f1d1d,transparent); border: 2px solid #dc2626; }
+.dragon-wing.left { border-radius: 80% 0 0 50%; transform-origin: right center; animation: wingBeat 1s ease-in-out infinite alternate; }
+.dragon-wing.right { border-radius: 0 80% 50% 0; transform-origin: left center; animation: wingBeat 1s ease-in-out infinite alternate-reverse; }
+.dragon-core { font-size: 3.5rem; filter: drop-shadow(0 0 16px rgba(220,38,38,0.6)); }
+.dragon-fire { font-size: 1.5rem; animation: fireBreath 1s ease-in-out infinite alternate; }
+@keyframes dragonBreath { 0%,100% { transform: scale(1) rotate(-1deg); } 50% { transform: scale(1.05) rotate(1deg); } }
+@keyframes wingBeat { from { transform: rotate(-15deg); } to { transform: rotate(5deg); } }
+@keyframes fireBreath { from { opacity: 0.6; transform: scaleY(0.8); } to { opacity: 1; transform: scaleY(1.3); } }
+
+/* Boss progress indicator */
+.boss-progress { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 10px; background: rgba(220,38,38,0.15); border: 2px solid #dc2626; border-radius: 2px; }
+.boss-hit { font-size: 1rem; }
+.boss-hit.filled { color: #fca5a5; }
+.boss-hit.empty { color: #444; }
+
+/* Rare/Boss banners in battle */
+.rare-banner { font-family: var(--font); font-size: 0.4rem; color: #facc15; border: 2px solid #facc15; padding: 4px 10px; margin-bottom: 6px; background: rgba(250,204,21,0.1); animation: rarePulse 1s ease-in-out infinite alternate; }
+.boss-banner { font-family: var(--font); font-size: 0.4rem; color: #e94560; border: 2px solid #e94560; padding: 4px 10px; margin-bottom: 6px; background: rgba(233,69,96,0.1); animation: rarePulse 1s ease-in-out infinite alternate; }
+@keyframes rarePulse { from { box-shadow: none; } to { box-shadow: 0 0 10px rgba(250,204,21,0.4); } }
+.boss-hit-count { font-size: 0.5em; margin-left: 8px; color: #fca5a5; }
+
+/* Rare room */
+.room-rare { border-color: #facc15 !important; }
+.room-rare .room-number { color: #facc15; }
+
+/* ════════════════════════════════════════════
+   WARDROBE SCREEN
+   ════════════════════════════════════════════ */
+.wardrobe-screen { display: flex; flex-direction: column; align-items: center; min-height: 100vh; width: 100%; max-width: 700px; margin: 0 auto; padding-bottom: 2rem; }
+.wardrobe-title { font-family: var(--font); font-size: 0.8rem; color: var(--accent2); padding: 1.5rem 1rem 0.5rem; letter-spacing: 3px; }
+.wardrobe-subtitle { font-family: var(--font); font-size: 0.35rem; color: var(--text-dim); margin-bottom: 0.5rem; }
+.wardrobe-tabs { display: flex; width: 100%; max-width: 500px; border-bottom: 2px solid #444; }
+.wardrobe-tab { flex: 1; font-family: var(--font); font-size: 0.35rem; padding: 0.5rem 0.2rem; background: var(--bg3); border: none; color: var(--text-dim); cursor: pointer; border-bottom: 2px solid transparent; }
+.wardrobe-tab.active { color: var(--accent2); border-bottom-color: var(--accent2); background: var(--bg2); }
+.wardrobe-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; padding: 0.8rem; width: 100%; max-width: 500px; }
+.wardrobe-item-card { font-family: var(--font); display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.6rem; border: 2px solid #444; background: var(--bg3); cursor: pointer; position: relative; transition: border-color 0.1s; }
+.wardrobe-item-card.locked { opacity: 0.35; cursor: not-allowed; }
+.wardrobe-item-card.equipped { border-color: var(--accent2); background: rgba(245,166,35,0.05); }
+.wardrobe-item-card:hover:not(.locked) { border-color: var(--text); }
+.wardrobe-item-icon { font-size: 1.5rem; }
+.wardrobe-item-name { font-size: 0.32rem; color: var(--accent2); text-align: center; }
+.wardrobe-lock { position: absolute; top: 4px; right: 4px; font-size: 0.5rem; color: var(--text-dim); }
+.wardrobe-close { font-family: var(--font); font-size: 0.35rem; padding: 0.5rem 1rem; margin-top: 1rem; background: var(--bg3); border: 2px solid #444; color: var(--text); cursor: pointer; }
+.wardrobe-close:hover { border-color: var(--text); }
+
+/* Wardrobe Unlock Modal */
+.wardrobe-unlock-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.wardrobe-unlock-box { font-family: var(--font); border: 3px solid var(--accent2); background: var(--bg2); padding: 2rem 2.5rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; box-shadow: var(--pixel-shadow); animation: unlockPop 0.3s ease-out; }
+@keyframes unlockPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.unlock-title { font-size: 0.6rem; color: var(--accent2); letter-spacing: 2px; }
+.unlock-item-icon { font-size: 3rem; }
+.unlock-item-name { font-size: 0.4rem; color: var(--text); }
+.unlock-buttons { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; }
+
+/* Avatar wardrobe CSS overrides (head color changes) */
+.hat-wizard .char-head { background: #7c3aed; }
+.hat-iron .char-head { background: #78716c; }
+.hat-bandana .char-head { background: #dc2626; }
+.hat-ninja .char-head { background: #1e1b4b; }
+.hat-pirate .char-head { background: #92400e; }
+.hat-bunny .char-head { background: #fce7f3; }
+.hat-crown .char-head { background: #ca8a04; }
+.hat-dragon .char-head { background: #991b1b; }
+.hat-rainbow .char-head { background: linear-gradient(135deg,#f87171,#fb923c,#facc15,#4ade80,#60a5fa,#c084fc); }
+.body-leather .char-body { background: #92400e; }
+.body-chain .char-body { background: #78716c; }
+.body-mage .char-body { background: #5b21b6; }
+.body-ninja .char-body { background: #1e1b4b; }
+.body-pirate .char-body { background: #1e3a5f; }
+.body-ghost .char-body { background: rgba(255,255,255,0.5); }
+.body-flame .char-body { background: linear-gradient(180deg,#f97316,#dc2626); }
+.body-dragon .char-body { background: #991b1b; }
+.body-rainbow .char-body { background: linear-gradient(180deg,#f87171,#60a5fa); }
+.legs-sandals .char-legs { background: #a16207; }
+.legs-heavy .char-legs { background: #78716c; }
+.legs-ninja .char-legs { background: #1e1b4b; }
+.legs-pirate .char-legs { background: #1e3a5f; }
+.legs-magic .char-legs { background: #5b21b6; }
+.legs-ghost .char-legs { background: rgba(255,255,255,0.4); }
+.legs-flame .char-legs { background: linear-gradient(180deg,#f97316,#dc2626); }
+.legs-dragon .char-legs { background: #991b1b; }
+.legs-rainbow .char-legs { background: linear-gradient(180deg,#facc15,#4ade80); }
+.weap-dagger::after,.weap-sword::after,.weap-bow::after,.weap-tome::after,.weap-shuriken::after,.weap-gold::after,.weap-flame::after,.weap-dragon::after,.weap-rainbow::after { content: ''; display: block; width: 4px; height: 20px; background: #c0c0c0; margin: 2px auto 0; }
+.weap-sword::after { height: 28px; background: #a0a0a0; }
+.weap-gold::after { background: #ca8a04; }
+.weap-flame::after { background: linear-gradient(180deg,#f97316,#dc2626); }
+.weap-dragon::after { background: #991b1b; height: 24px; }
+.weap-rainbow::after { background: linear-gradient(180deg,#f87171,#60a5fa,#4ade80); height: 28px; }
+

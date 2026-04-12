@@ -1,6 +1,11 @@
 import { create } from 'zustand';
-import { GamePhase, Room, Question, QuestionResult, ScoreEntry, Language } from '../types/game';
-import { getQuestionsForFloor } from '../data/questions';
+import {
+  GamePhase, Room, Question, QuestionResult, ScoreEntry, Language,
+  FloorNumber, EnemyType, WardrobeState, WardrobeItem, WardrobePart,
+} from '../types/game';
+import { getQuestionsForFloor, getRareEnemyQuestions } from '../data/questions';
+import { getNormalEnemyForFloor } from '../data/enemies';
+import { pickRandomUnlockItem } from '../data/wardrobe';
 
 interface GameStore {
   // Meta
@@ -9,17 +14,24 @@ interface GameStore {
   playerName: string;
 
   // Game state
-  currentFloor: 1 | 2 | 3;
+  currentFloor: FloorNumber;
   lives: number;
   rooms: Room[];
   currentRoomId: number | null;
-  movingToRoomId: number | null; // for animation
+  movingToRoomId: number | null;
 
   // Combat
   currentQuestion: Question | null;
-  usedQuestionIds: Set<number>; // track used questions this game
+  usedQuestionIds: Set<number>;
   answerResult: 'correct' | 'incorrect' | null;
   escapedWithSmoke: boolean;
+
+  // Enemy
+  currentEnemyType: EnemyType | null;
+  isRareEnemy: boolean;
+  isBossFloor: boolean;
+  bossHitsLanded: number;
+  bossHitsRequired: number;
 
   // Items
   defeatedCount: number;
@@ -29,6 +41,10 @@ interface GameStore {
   // Score & review
   score: number;
   questionResults: QuestionResult[];
+
+  // Wardrobe
+  wardrobe: WardrobeState;
+  lastUnlockedItem: WardrobeItem | null;
 
   // Actions
   setLanguage: (lang: Language) => void;
@@ -44,33 +60,44 @@ interface GameStore {
   proceedAfterStairs: () => void;
   retryFromFloor: () => void;
   restartGame: () => void;
+  openWardrobe: () => void;
+  closeWardrobe: () => void;
+  equipItem: (part: WardrobePart, itemId: string | null) => void;
+  dismissWardrobeUnlock: () => void;
 }
 
-function buildRooms(): Room[] {
+function buildRooms(floor: FloorNumber): Room[] {
+  if (floor === 10) {
+    return [{ id: 1, hasEnemy: true, visited: false, hasStairs: false, isRare: false }];
+  }
   const stairsRoom = Math.floor(Math.random() * 5) + 1;
-  return Array.from({ length: 5 }, (_, i) => ({
-    id: i + 1,
-    hasEnemy: true,
-    visited: false,
-    hasStairs: i + 1 === stairsRoom,
-  }));
+  return Array.from({ length: 5 }, (_, i) => {
+    const id = i + 1;
+    const isStairs = id === stairsRoom;
+    return {
+      id,
+      hasEnemy: true,
+      visited: false,
+      hasStairs: isStairs,
+      isRare: !isStairs && Math.random() < 0.10,
+    };
+  });
 }
 
-function pickQuestion(floor: 1 | 2 | 3, used: Set<number>): Question | null {
-  const pool = getQuestionsForFloor(floor).filter((q) => !used.has(q.id));
+function pickQuestion(floor: FloorNumber, used: Set<number>, rare: boolean): Question | null {
+  const pool = rare
+    ? getRareEnemyQuestions(floor).filter((q) => !used.has(q.id))
+    : getQuestionsForFloor(floor).filter((q) => !used.has(q.id));
   if (pool.length === 0) {
-    // reuse if exhausted
-    return getQuestionsForFloor(floor)[Math.floor(Math.random() * getQuestionsForFloor(floor).length)] ?? null;
+    const fallback = rare ? getRareEnemyQuestions(floor) : getQuestionsForFloor(floor);
+    return fallback[Math.floor(Math.random() * fallback.length)] ?? null;
   }
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function loadRankings(): ScoreEntry[] {
-  try {
-    return JSON.parse(localStorage.getItem('ai_dungeon_rankings') ?? '[]') as ScoreEntry[];
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(localStorage.getItem('ai_dungeon_rankings') ?? '[]') as ScoreEntry[]; }
+  catch { return []; }
 }
 
 function saveRanking(entry: ScoreEntry): void {
@@ -80,9 +107,23 @@ function saveRanking(entry: ScoreEntry): void {
   localStorage.setItem('ai_dungeon_rankings', JSON.stringify(list.slice(0, 10)));
 }
 
-export function getRankings(): ScoreEntry[] {
-  return loadRankings();
+export function getRankings(): ScoreEntry[] { return loadRankings(); }
+
+function loadWardrobe(): WardrobeState {
+  try {
+    return JSON.parse(localStorage.getItem('ai_dungeon_wardrobe') ?? 'null') ?? {
+      unlockedIds: [], equipped: { head: null, body: null, legs: null, weapon: null },
+    };
+  } catch {
+    return { unlockedIds: [], equipped: { head: null, body: null, legs: null, weapon: null } };
+  }
 }
+
+function saveWardrobe(state: WardrobeState): void {
+  localStorage.setItem('ai_dungeon_wardrobe', JSON.stringify(state));
+}
+
+const initialWardrobe = loadWardrobe();
 
 export const useGameStore = create<GameStore>((set, get) => ({
   phase: 'menu',
@@ -90,22 +131,28 @@ export const useGameStore = create<GameStore>((set, get) => ({
   playerName: '冒険者',
   currentFloor: 1,
   lives: 3,
-  rooms: buildRooms(),
+  rooms: buildRooms(1),
   currentRoomId: null,
   movingToRoomId: null,
   currentQuestion: null,
   usedQuestionIds: new Set(),
   answerResult: null,
   escapedWithSmoke: false,
+  currentEnemyType: null,
+  isRareEnemy: false,
+  isBossFloor: false,
+  bossHitsLanded: 0,
+  bossHitsRequired: 3,
   defeatedCount: 0,
   items: { smokeBomb: 0, shield: 0 },
   shieldActive: false,
   score: 0,
   questionResults: [],
+  wardrobe: initialWardrobe,
+  lastUnlockedItem: null,
 
   setLanguage: (lang) => {
     set({ language: lang });
-    // also update i18n
     import('../i18n').then((mod) => mod.default.changeLanguage(lang));
   },
 
@@ -116,18 +163,23 @@ export const useGameStore = create<GameStore>((set, get) => ({
       phase: 'map',
       currentFloor: 1,
       lives: 3,
-      rooms: buildRooms(),
+      rooms: buildRooms(1),
       currentRoomId: null,
       movingToRoomId: null,
       currentQuestion: null,
       usedQuestionIds: new Set(),
       answerResult: null,
       escapedWithSmoke: false,
+      currentEnemyType: null,
+      isRareEnemy: false,
+      isBossFloor: false,
+      bossHitsLanded: 0,
       defeatedCount: 0,
       items: { smokeBomb: 0, shield: 0 },
       shieldActive: false,
       score: 0,
       questionResults: [],
+      lastUnlockedItem: null,
     });
   },
 
@@ -136,12 +188,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (phase !== 'map') return;
     const room = rooms.find((r) => r.id === roomId);
     if (!room) return;
-
-    // Mark visited
-    const updatedRooms = rooms.map((r) =>
-      r.id === roomId ? { ...r, visited: true } : r
-    );
-
+    const updatedRooms = rooms.map((r) => r.id === roomId ? { ...r, visited: true } : r);
     set({ movingToRoomId: roomId, rooms: updatedRooms });
   },
 
@@ -150,103 +197,132 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (movingToRoomId === null) return;
     const room = rooms.find((r) => r.id === movingToRoomId);
     set({ currentRoomId: movingToRoomId, movingToRoomId: null });
-
     if (room?.hasStairs) {
-      // Show stairs discovery
-      set({ phase: 'map' }); // stays on map, FloorMap will show stairs overlay
+      set({ phase: 'map' });
     }
   },
 
   startBattle: () => {
-    const { currentFloor, usedQuestionIds } = get();
-    const q = pickQuestion(currentFloor, usedQuestionIds);
-    set({ phase: 'battle', currentQuestion: q, answerResult: null, escapedWithSmoke: false });
+    const { currentFloor, usedQuestionIds, rooms, currentRoomId } = get();
+    const room = rooms.find((r) => r.id === currentRoomId);
+    const isBoss = currentFloor === 10;
+    const isRare = !isBoss && (room?.isRare ?? false);
+
+    let enemyType: EnemyType;
+    if (isBoss) enemyType = 'dragon';
+    else if (isRare) enemyType = 'rareJellyfish';
+    else enemyType = getNormalEnemyForFloor(currentFloor);
+
+    const q = pickQuestion(currentFloor, usedQuestionIds, isRare || isBoss);
+    set({
+      phase: 'battle',
+      currentQuestion: q,
+      answerResult: null,
+      escapedWithSmoke: false,
+      currentEnemyType: enemyType,
+      isRareEnemy: isRare,
+      isBossFloor: isBoss,
+      bossHitsLanded: 0,
+    });
   },
 
   answerQuestion: (index) => {
-    const { currentQuestion, lives, shieldActive, score, questionResults, language, rooms, currentRoomId, defeatedCount, items } = get();
+    const {
+      currentQuestion, lives, shieldActive, score, questionResults, language,
+      rooms, currentRoomId, defeatedCount, items,
+      isBossFloor, bossHitsLanded, isRareEnemy,
+      wardrobe,
+    } = get();
     if (!currentQuestion) return;
 
     const correct = index === currentQuestion.correctIndex;
-    const qText =
-      language === 'ja'
-        ? currentQuestion.ja.question
-        : currentQuestion.en.question;
-
-    const result: QuestionResult = {
-      questionId: currentQuestion.id,
-      question: qText,
-      correct,
-      floor: currentQuestion.floor,
-    };
-
-    const newResults = [...questionResults, result];
+    const qText = language === 'ja' ? currentQuestion.ja.question : currentQuestion.en.question;
+    const newResults = [...questionResults, { questionId: currentQuestion.id, question: qText, correct, floor: get().currentFloor }];
     const newUsed = new Set(get().usedQuestionIds);
     newUsed.add(currentQuestion.id);
 
     if (correct) {
-      // Defeat enemy
-      const updatedRooms = rooms.map((r) =>
-        r.id === currentRoomId ? { ...r, hasEnemy: false } : r
-      );
-      const newDefeated = defeatedCount + 1;
-      const newScore = score + 100;
+      if (isBossFloor) {
+        const newHits = bossHitsLanded + 1;
+        set({ answerResult: 'correct', bossHitsLanded: newHits, score: score + 100, questionResults: newResults, usedQuestionIds: newUsed });
+      } else {
+        const updatedRooms = rooms.map((r) => r.id === currentRoomId ? { ...r, hasEnemy: false } : r);
+        // レア敵はdeferredCountを増やさない（itemSelectと競合回避）
+        const newDefeated = isRareEnemy ? defeatedCount : defeatedCount + 1;
 
-      set({
-        answerResult: 'correct',
-        score: newScore,
-        questionResults: newResults,
-        usedQuestionIds: newUsed,
-        rooms: updatedRooms,
-        defeatedCount: newDefeated,
-      });
+        // アンロック判定
+        let lastUnlockedItem: WardrobeItem | null = null;
+        const unlockSources: Array<'enemy' | 'rare' | 'boss'> = isRareEnemy ? ['rare'] : ['enemy'];
+        const shouldUnlock = isRareEnemy || Math.random() < 0.30;
+        if (shouldUnlock) {
+          lastUnlockedItem = pickRandomUnlockItem(wardrobe.unlockedIds, unlockSources);
+          if (lastUnlockedItem) {
+            const newWardrobe = { ...wardrobe, unlockedIds: [...wardrobe.unlockedIds, lastUnlockedItem.id] };
+            saveWardrobe(newWardrobe);
+            set({ wardrobe: newWardrobe });
+          }
+        }
 
-      // Check item reward (every 3 defeats)
-      if (newDefeated % 3 === 0) {
-        // will show itemSelect after dismiss
+        set({ answerResult: 'correct', score: score + 100, questionResults: newResults, usedQuestionIds: newUsed, rooms: updatedRooms, defeatedCount: newDefeated, lastUnlockedItem });
       }
     } else {
-      // Wrong answer
+      if (isBossFloor) set({ bossHitsLanded: 0 });
       if (shieldActive) {
-        // Shield absorbs the wrong answer
         const newShieldCount = Math.max(0, items.shield - 1);
-        set({
-          answerResult: 'incorrect',
-          shieldActive: newShieldCount > 0,
-          questionResults: newResults,
-          usedQuestionIds: newUsed,
-          items: { ...items, shield: newShieldCount },
-        });
+        set({ answerResult: 'incorrect', shieldActive: newShieldCount > 0, questionResults: newResults, usedQuestionIds: newUsed, items: { ...items, shield: newShieldCount } });
       } else {
-        const newLives = lives - 1;
-        set({
-          answerResult: 'incorrect',
-          lives: newLives,
-          questionResults: newResults,
-          usedQuestionIds: newUsed,
-        });
+        set({ answerResult: 'incorrect', lives: lives - 1, questionResults: newResults, usedQuestionIds: newUsed });
       }
     }
   },
 
   dismissBattleResult: () => {
-    const { answerResult, defeatedCount, lives } = get();
+    const { answerResult, defeatedCount, lives, isBossFloor, bossHitsLanded, bossHitsRequired, lastUnlockedItem, currentFloor, usedQuestionIds } = get();
 
-    // Game over if lives exhausted (only when shield did NOT absorb)
     if (lives <= 0) {
       set({ phase: 'gameover', answerResult: null, currentQuestion: null });
       return;
     }
 
-    // Item reward every 3 defeated
-    if (answerResult === 'correct' && defeatedCount % 3 === 0 && defeatedCount > 0) {
-      set({ phase: 'itemSelect', answerResult: null, currentQuestion: null });
+    // ボス戦中（まだ撃破していない）
+    if (isBossFloor && answerResult === 'correct' && bossHitsLanded < bossHitsRequired) {
+      const q = pickQuestion(currentFloor, usedQuestionIds, true);
+      set({ currentQuestion: q, answerResult: null });
       return;
     }
 
-    // Check if lives just hit 0
-    if (get().lives <= 0) {
-      set({ phase: 'gameover', answerResult: null, currentQuestion: null });
+    // ボス撃破
+    if (isBossFloor && answerResult === 'correct' && bossHitsLanded >= bossHitsRequired) {
+      // ボスアンロック
+      const { wardrobe } = get();
+      const item = pickRandomUnlockItem(wardrobe.unlockedIds, ['boss']);
+      let newLastUnlocked: WardrobeItem | null = null;
+      if (item) {
+        const newWardrobe = { ...wardrobe, unlockedIds: [...wardrobe.unlockedIds, item.id] };
+        saveWardrobe(newWardrobe);
+        set({ wardrobe: newWardrobe, lastUnlockedItem: item });
+        newLastUnlocked = item;
+      }
+      const { playerName, score } = get();
+      const finalScore = score + 500;
+      saveRanking({ playerName, score: finalScore, date: new Date().toLocaleDateString() });
+      if (newLastUnlocked) {
+        set({ phase: 'wardrobeUnlock', score: finalScore, answerResult: null, currentQuestion: null });
+      } else {
+        set({ phase: 'gameclear', score: finalScore, answerResult: null, currentQuestion: null });
+      }
+      return;
+    }
+
+    // wardrobeUnlockがある場合
+    if (lastUnlockedItem !== null) {
+      set({ phase: 'wardrobeUnlock', answerResult: null, currentQuestion: null });
+      return;
+    }
+
+    // 通常敵3体撃破でitemSelect
+    if (answerResult === 'correct' && defeatedCount % 3 === 0 && defeatedCount > 0) {
+      set({ phase: 'itemSelect', answerResult: null, currentQuestion: null });
       return;
     }
 
@@ -256,14 +332,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   useSmokeBomb: () => {
     const { items } = get();
     if (items.smokeBomb <= 0) return;
-    set({
-      items: { ...items, smokeBomb: items.smokeBomb - 1 },
-      phase: 'map',
-      currentQuestion: null,
-      answerResult: null,
-      escapedWithSmoke: true,
-    });
-    // Reset escapedWithSmoke after a short time (handled in UI)
+    set({ items: { ...items, smokeBomb: items.smokeBomb - 1 }, phase: 'map', currentQuestion: null, answerResult: null, escapedWithSmoke: true });
     setTimeout(() => set({ escapedWithSmoke: false }), 2000);
   },
 
@@ -277,42 +346,40 @@ export const useGameStore = create<GameStore>((set, get) => ({
   proceedAfterStairs: () => {
     const { currentFloor, score } = get();
     const floorBonus = 200;
-
-    if (currentFloor === 3) {
-      // Game clear!
-      const { playerName } = get();
-      const finalScore = score + floorBonus;
-      saveRanking({ playerName, score: finalScore, date: new Date().toLocaleDateString() });
-      set({ phase: 'gameclear', score: finalScore });
+    if (currentFloor >= 9) {
+      const nextFloor = 10 as FloorNumber;
+      set({ currentFloor: nextFloor, rooms: buildRooms(nextFloor), currentRoomId: null, movingToRoomId: null, score: score + floorBonus, phase: 'map' });
     } else {
-      const nextFloor = (currentFloor + 1) as 1 | 2 | 3;
-      set({
-        currentFloor: nextFloor,
-        rooms: buildRooms(),
-        currentRoomId: null,
-        movingToRoomId: null,
-        score: score + floorBonus,
-        phase: 'map',
-      });
+      const nextFloor = (currentFloor + 1) as FloorNumber;
+      set({ currentFloor: nextFloor, rooms: buildRooms(nextFloor), currentRoomId: null, movingToRoomId: null, score: score + floorBonus, phase: 'map' });
     }
   },
 
   retryFromFloor: () => {
-    set({
-      phase: 'map',
-      lives: 3,
-      rooms: buildRooms(),
-      currentRoomId: null,
-      movingToRoomId: null,
-      currentQuestion: null,
-      answerResult: null,
-      escapedWithSmoke: false,
-    });
+    const { currentFloor } = get();
+    set({ phase: 'map', lives: 3, rooms: buildRooms(currentFloor), currentRoomId: null, movingToRoomId: null, currentQuestion: null, answerResult: null, escapedWithSmoke: false, bossHitsLanded: 0, lastUnlockedItem: null });
   },
 
-  restartGame: () => {
-    set({
-      phase: 'menu',
-    });
+  restartGame: () => set({ phase: 'menu' }),
+
+  openWardrobe: () => set({ phase: 'wardrobe' }),
+  closeWardrobe: () => set({ phase: 'menu' }),
+
+  equipItem: (part, itemId) => {
+    const { wardrobe } = get();
+    const newWardrobe = { ...wardrobe, equipped: { ...wardrobe.equipped, [part]: itemId } };
+    saveWardrobe(newWardrobe);
+    set({ wardrobe: newWardrobe });
+  },
+
+  dismissWardrobeUnlock: () => {
+    const { isBossFloor, bossHitsLanded, bossHitsRequired } = get();
+    set({ lastUnlockedItem: null });
+    // ボス撃破後ならgameclear
+    if (isBossFloor && bossHitsLanded >= bossHitsRequired) {
+      set({ phase: 'gameclear' });
+    } else {
+      set({ phase: 'map' });
+    }
   },
 }));
